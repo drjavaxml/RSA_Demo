@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RSA Encryption — Interactive Tutorial</title>
+<style>
+/* ───────── Reset & Base ───────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f5f7;--surface:#fff;--text:#1d1d1f;--text2:#6e6e73;
+  --blue:#0071e3;--blue-light:#e8f0fe;--red:#e34040;--red-light:#fde8e8;
+  --purple:#7b61ff;--purple-light:#f0ecff;--green:#34c759;--green-light:#e6f9ec;
+  --border:#d2d2d7;--shadow:0 2px 12px rgba(0,0,0,.08);
+  --mono:'SF Mono','Fira Code','Consolas',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --radius:12px;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.6;padding:0 16px 80px}
+h1,h2,h3,h4{font-weight:700}
+a{color:var(--blue);text-decoration:none}
+
+/* ───────── Layout ───────── */
+.container{max-width:900px;margin:0 auto}
+header{text-align:center;padding:48px 0 32px}
+header h1{font-size:2.2rem;margin-bottom:8px}
+header p{color:var(--text2);font-size:1.05rem}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px 32px;margin-bottom:28px;border:1px solid var(--border)}
+.card h2{font-size:1.4rem;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.card h2 .num{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-size:.85rem;flex-shrink:0}
+
+/* ───────── Inputs & Buttons ───────── */
+input[type=text],input[type=number],textarea,select{
+  font-family:var(--mono);font-size:.95rem;padding:8px 12px;border:1px solid var(--border);
+  border-radius:8px;background:var(--bg);color:var(--text);outline:none;transition:border .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--blue)}
+textarea{width:100%;resize:vertical;min-height:60px}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border:none;border-radius:8px;
+  font-size:.9rem;font-weight:600;cursor:pointer;transition:background .2s,transform .1s;
+  font-family:var(--sans)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:#005bb5}
+.btn-secondary{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:#e8e8ed}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:var(--red);color:#fff}
+.btn-purple{background:var(--purple);color:#fff}
+.btn-small{padding:5px 12px;font-size:.82rem}
+
+/* ───────── Shared ───────── */
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.mono{font-family:var(--mono);font-size:.92rem;word-break:break-all}
+.tag{display:inline-block;padding:2px 10px;border-radius:6px;font-size:.8rem;font-weight:600}
+.tag-blue{background:var(--blue-light);color:var(--blue)}
+.tag-red{background:var(--red-light);color:var(--red)}
+.tag-purple{background:var(--purple-light);color:var(--purple)}
+.tag-green{background:var(--green-light);color:#1a8f36}
+.explain-toggle{
+  background:none;border:none;color:var(--blue);cursor:pointer;font-size:.88rem;
+  font-weight:600;padding:4px 0;font-family:var(--sans)}
+.explain-box{
+  background:var(--blue-light);border-radius:8px;padding:14px 18px;margin:8px 0 12px;
+  font-size:.9rem;line-height:1.65;display:none;color:#1d1d1f}
+.explain-box.open{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.result-box{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;
+  margin:10px 0;font-family:var(--mono);font-size:.88rem;word-break:break-all;line-height:1.7}
+.step{margin:16px 0;padding:14px 18px;border-left:3px solid var(--border);border-radius:0 8px 8px 0;background:var(--bg);transition:border-color .3s,background .3s}
+.step.active{border-left-color:var(--blue);background:var(--blue-light)}
+.step.done{border-left-color:var(--green);background:var(--green-light)}
+.step h4{margin-bottom:6px}
+label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}.row{flex-direction:column;align-items:stretch}}
+
+/* ───────── Tables ───────── */
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.82rem;margin:10px 0}
+th,td{padding:6px 10px;border:1px solid var(--border);text-align:center}
+th{background:var(--bg);font-weight:700}
+tr.pass{background:var(--green-light)}
+tr.fail{background:var(--red-light)}
+tr.highlight{background:#fff3cd}
+
+/* ───────── Flow diagram ───────── */
+.flow{display:flex;align-items:center;gap:0;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.flow-box{padding:10px 16px;border-radius:8px;font-family:var(--mono);font-size:.88rem;text-align:center;min-width:100px}
+.flow-arrow{font-size:1.2rem;color:var(--text2);padding:0 4px}
+
+/* ───────── Key format byte map ───────── */
+.byte-map{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0;font-family:var(--mono);font-size:.72rem}
+.byte-map span{width:28px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:3px;color:#fff;font-weight:600}
+
+/* ───────── Signature ───────── */
+.sig-flow{display:flex;gap:16px;align-items:stretch;margin:14px 0;flex-wrap:wrap}
+.sig-box{flex:1;min-width:200px;padding:14px;border-radius:8px;border:1px solid var(--border);background:var(--bg)}
+.sig-box h4{margin-bottom:8px}
+
+/* ───────── Scroll animation ───────── */
+.card{opacity:0;transform:translateY(20px);transition:opacity .4s ease,transform .4s ease}
+.card.visible{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<header>
+  <h1>RSA Encryption Tutorial</h1>
+  <p>An interactive, step-by-step guide to understanding RSA — from prime generation to digital signatures.</p>
+</header>
+
+<!-- ═══════════════════════ 1  KEY GENERATION ═══════════════════════ -->
+<div class="card" id="sec-keygen">
+  <h2><span class="num">1</span> Key Generation (Step-by-Step)</h2>
+  <p style="margin-bottom:14px;color:var(--text2)">Walk through RSA key generation one step at a time.</p>
+
+  <!-- Step 1: primes -->
+  <div class="step active" id="kg-step1">
+    <h4>Step 1 — Choose two primes p and q</h4>
+    <div class="row" style="margin-bottom:14px">
+      <label style="margin:0">Prime bit length</label>
+      <select id="primeBits">
+        <option value="8">8 bits</option>
+        <option value="16" selected>16 bits</option>
+        <option value="32">32 bits</option>
+        <option value="64">64 bits</option>
+        <option value="128">128 bits</option>
+        <option value="256">256 bits</option>
+      </select>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>p</label>
+        <div class="row" style="margin-bottom:0">
+          <input type="text" id="inp-p" placeholder="e.g. 61" style="flex:1">
+          <button class="btn btn-primary btn-small" onclick="generatePrimeInline('p')">Generate</button>
+        </div>
+      </div>
+      <div>
+        <label>q</label>
+        <div class="row" style="margin-bottom:0">
+          <input type="text" id="inp-q" placeholder="e.g. 53" style="flex:1">
+          <button class="btn btn-primary btn-small" onclick="generatePrimeInline('q')">Generate</button>
+        </div>
+      </div>
+    </div>
+    <div id="mr-detail-p"></div>
+    <div id="mr-detail-q"></div>
+    <button class="explain-toggle" onclick="toggleExplain('explainStep1')">Explain ▸</button>
+    <div class="explain-box" id="explainStep1">
+      RSA security relies on choosing two large, distinct prime numbers. Their product <em>n</em> is easy to compute but extremely hard to factor back into <em>p</em> and <em>q</em> — this is the <strong>integer factorization problem</strong>.<br><br>
+      <strong>Miller-Rabin Primality Test:</strong> Given candidate <em>n</em>, write <em>n − 1 = 2<sup>r</sup> · d</em> (factor out powers of 2).
+      For each random witness <em>a</em>:<br>
+      1. Compute <em>x = a<sup>d</sup> mod n</em>.<br>
+      2. If <em>x = 1</em> or <em>x = n − 1</em>, this witness passes.<br>
+      3. Otherwise, square <em>x</em> up to <em>r − 1</em> times. If it ever equals <em>n − 1</em>, pass.<br>
+      4. If no squaring yields <em>n − 1</em>, the number is composite.<br>
+      Multiple rounds with different witnesses give high confidence.
+    </div>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="kgStep1()">Next Step →</button>
+  </div>
+
+  <!-- Step 2: n -->
+  <div class="step" id="kg-step2">
+    <h4>Step 2 — Compute n = p × q</h4>
+    <div id="kg-step2-body"></div>
+  </div>
+
+  <!-- Step 3: totient -->
+  <div class="step" id="kg-step3">
+    <h4>Step 3 — Compute Euler's totient φ(n) = (p−1)(q−1)</h4>
+    <div id="kg-step3-body"></div>
+  </div>
+
+  <!-- Step 4: e -->
+  <div class="step" id="kg-step4">
+    <h4>Step 4 — Choose public exponent e</h4>
+    <div id="kg-step4-body"></div>
+  </div>
+
+  <!-- Step 5: d -->
+  <div class="step" id="kg-step5">
+    <h4>Step 5 — Compute private exponent d (Extended Euclidean Algorithm)</h4>
+    <div id="kg-step5-body"></div>
+  </div>
+
+  <!-- Step 6: result -->
+  <div class="step" id="kg-step6">
+    <h4>Step 6 — Your RSA Key Pair</h4>
+    <div id="kg-step6-body"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ 2  ENCRYPT / DECRYPT ═══════════════════════ -->
+<div class="card" id="sec-encdec">
+  <h2><span class="num">2</span> Encryption & Decryption Demo</h2>
+  <p style="margin-bottom:14px;color:var(--text2)">Encrypt a message with the public key, then decrypt it with the private key.</p>
+
+  <div id="encdec-nokey" style="color:var(--text2)">Complete key generation (Section 2) first.</div>
+  <div id="encdec-ready" style="display:none">
+    <div class="row">
+      <label style="margin:0">Message</label>
+      <input type="text" id="inp-msg" placeholder='Enter text or a number' style="flex:1">
+      <button class="btn btn-primary" onclick="doEncrypt()">Encrypt</button>
+    </div>
+    <button class="explain-toggle" onclick="toggleExplain('explainEnc')">How it works ▸</button>
+    <div class="explain-box" id="explainEnc">
+      <strong>Encryption:</strong> c = m<sup>e</sup> mod n &nbsp;(using modular exponentiation / square-and-multiply).<br>
+      <strong>Decryption:</strong> m = c<sup>d</sup> mod n &nbsp;— only the holder of <em>d</em> can recover the message.<br><br>
+      Text is converted to a number by encoding each character as a 3-digit decimal (its char code) and concatenating them.
+      If the resulting number ≥ n, the message is too long for this key size.
+    </div>
+    <div id="enc-result"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ 3  KEY FORMAT EXPLAINER ═══════════════════════ -->
+<div class="card" id="sec-format">
+  <h2><span class="num">3</span> Key Format Explainer</h2>
+  <p style="margin-bottom:14px;color:var(--text2)">How RSA keys are packaged: PEM, DER, ASN.1, PKCS#1, PKCS#8, and X.509/SPKI.</p>
+
+  <button class="explain-toggle" onclick="toggleExplain('explainFormats')">Overview ▸</button>
+  <div class="explain-box" id="explainFormats">
+    <strong>DER</strong> — Distinguished Encoding Rules: a binary encoding of ASN.1 structures.<br>
+    <strong>PEM</strong> — Privacy-Enhanced Mail: Base64-encoded DER wrapped with <code>-----BEGIN/END-----</code> markers.<br>
+    <strong>ASN.1</strong> — Abstract Syntax Notation One: a schema language describing the data structure inside the key file.<br>
+    <strong>PKCS#1</strong> — RSA-specific key format (just the RSA parameters).<br>
+    <strong>PKCS#8</strong> — Generic private key wrapper (adds an algorithm identifier around PKCS#1).<br>
+    <strong>X.509/SPKI</strong> — Generic public key wrapper (adds algorithm identifier around PKCS#1 public key).
+  </div>
+
+  <div id="fmt-nokey" style="color:var(--text2)">Complete key generation (Section 2) to see formatted keys.</div>
+  <div id="fmt-ready" style="display:none">
+
+    <!-- PKCS#1 Public -->
+    <h3 style="margin:18px 0 8px">PKCS#1 RSA Public Key</h3>
+    <div class="result-box" id="fmt-pkcs1-pub"></div>
+    <button class="explain-toggle" onclick="toggleExplain('explainPkcs1Pub')">ASN.1 breakdown ▸</button>
+    <div class="explain-box" id="explainPkcs1Pub">
+      <pre style="font-size:.82rem;white-space:pre-wrap" id="asn1-pkcs1-pub"></pre>
+    </div>
+
+    <!-- X.509/SPKI Public -->
+    <h3 style="margin:18px 0 8px">X.509 / SPKI Public Key</h3>
+    <div class="result-box" id="fmt-spki-pub"></div>
+    <button class="explain-toggle" onclick="toggleExplain('explainSPKI')">How it wraps PKCS#1 ▸</button>
+    <div class="explain-box" id="explainSPKI">
+      X.509 SubjectPublicKeyInfo wraps the PKCS#1 public key inside a SEQUENCE that also contains an AlgorithmIdentifier
+      (OID <code>1.2.840.113549.1.1.1</code> for RSA, with NULL parameters). This lets software identify the key type without
+      knowing the inner structure in advance.
+      <pre style="font-size:.82rem;white-space:pre-wrap;margin-top:8px" id="asn1-spki"></pre>
+    </div>
+
+    <!-- PKCS#1 Private -->
+    <h3 style="margin:18px 0 8px">PKCS#1 RSA Private Key</h3>
+    <div class="result-box" id="fmt-pkcs1-priv"></div>
+    <button class="explain-toggle" onclick="toggleExplain('explainPkcs1Priv')">ASN.1 breakdown ▸</button>
+    <div class="explain-box" id="explainPkcs1Priv">
+      <pre style="font-size:.82rem;white-space:pre-wrap" id="asn1-pkcs1-priv"></pre>
+    </div>
+
+    <!-- PKCS#8 Private -->
+    <h3 style="margin:18px 0 8px">PKCS#8 Private Key</h3>
+    <div class="result-box" id="fmt-pkcs8-priv"></div>
+    <button class="explain-toggle" onclick="toggleExplain('explainPkcs8')">PKCS#1 vs PKCS#8 ▸</button>
+    <div class="explain-box" id="explainPkcs8">
+      <strong>PKCS#1</strong> contains only RSA-specific fields (n, e, d, p, q, dp, dq, qinv).<br>
+      <strong>PKCS#8</strong> wraps PKCS#1 inside a generic PrivateKeyInfo structure that adds a version and an AlgorithmIdentifier,
+      making it usable for any algorithm (RSA, EC, Ed25519, etc.).
+      <pre style="font-size:.82rem;white-space:pre-wrap;margin-top:8px" id="asn1-pkcs8"></pre>
+    </div>
+
+    <!-- Byte map -->
+    <h3 style="margin:18px 0 8px">Visual Byte Map (PKCS#1 Public Key DER)</h3>
+    <div id="byteMapContainer"></div>
+    <div id="byteMapLegend" style="margin-top:8px;font-size:.82rem"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ 4  DIGITAL SIGNATURES ═══════════════════════ -->
+<div class="card" id="sec-sig">
+  <h2><span class="num">4</span> Digital Signatures</h2>
+  <p style="margin-bottom:14px;color:var(--text2)">Sign a message with your private key and verify the signature with the public key.</p>
+
+  <div id="sig-nokey" style="color:var(--text2)">Complete key generation (Section 2) first.</div>
+  <div id="sig-ready" style="display:none">
+    <div class="row">
+      <label style="margin:0">Message to sign</label>
+      <input type="text" id="inp-sig-msg" placeholder="Enter text or number" style="flex:1">
+      <button class="btn btn-red" onclick="doSign()">Sign</button>
+    </div>
+    <button class="explain-toggle" onclick="toggleExplain('explainSig')">How it works ▸</button>
+    <div class="explain-box" id="explainSig">
+      <strong>Signing:</strong> s = m<sup>d</sup> mod n — uses the <em>private</em> key.<br>
+      <strong>Verifying:</strong> m' = s<sup>e</sup> mod n — uses the <em>public</em> key.<br>
+      If m' equals the original message (or its hash), the signature is valid. This proves the signer holds the private key
+      corresponding to the public key, providing <strong>authenticity</strong> and <strong>non-repudiation</strong>.
+    </div>
+    <div id="sig-result"></div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   BigInt Math Utilities
+   ═══════════════════════════════════════════════════════════ */
+
+function modPow(base, exp, mod) {
+  base = BigInt(base); exp = BigInt(exp); mod = BigInt(mod);
+  if (mod === 1n) return 0n;
+  let result = 1n;
+  base = ((base % mod) + mod) % mod;
+  while (exp > 0n) {
+    if (exp & 1n) result = result * base % mod;
+    exp >>= 1n;
+    base = base * base % mod;
+  }
+  return result;
+}
+
+// Returns steps for the square-and-multiply table
+function modPowSteps(base, exp, mod) {
+  base = BigInt(base); exp = BigInt(exp); mod = BigInt(mod);
+  const bits = exp.toString(2);
+  const steps = [];
+  let result = 1n;
+  let b = ((base % mod) + mod) % mod;
+  for (let i = 0; i < bits.length; i++) {
+    const bit = bits[i];
+    // Square
+    const squared = result * result % mod;
+    let after = squared;
+    let multiplied = false;
+    if (bit === '1') {
+      after = squared * b % mod;
+      multiplied = true;
+    }
+    steps.push({ bit, squared, multiplied, after, position: i });
+    result = after;
+  }
+  return { result, steps };
+}
+
+function gcd(a, b) {
+  a = BigInt(a); b = BigInt(b);
+  while (b) { [a, b] = [b, a % b]; }
+  return a < 0n ? -a : a;
+}
+
+function extendedGcd(a, b) {
+  a = BigInt(a); b = BigInt(b);
+  let [old_r, r] = [a, b];
+  let [old_s, s] = [1n, 0n];
+  let [old_t, t] = [0n, 1n];
+  const rows = [{ q: '-', r: old_r, s: old_s, t: old_t }];
+  rows.push({ q: '-', r, s, t });
+  while (r !== 0n) {
+    const q = old_r / r;
+    [old_r, r] = [r, old_r - q * r];
+    [old_s, s] = [s, old_s - q * s];
+    [old_t, t] = [t, old_t - q * t];
+    rows.push({ q, r, s, t });
+  }
+  return { gcd: old_r, x: old_s, y: old_t, rows };
+}
+
+function modInverse(a, mod) {
+  a = BigInt(a); mod = BigInt(mod);
+  const { gcd: g, x } = extendedGcd(a, mod);
+  if (g !== 1n) return null;
+  return ((x % mod) + mod) % mod;
+}
+
+/* Miller-Rabin */
+function millerRabin(n, rounds = 10) {
+  n = BigInt(n);
+  if (n < 2n) return { prime: false, rounds: [] };
+  if (n === 2n || n === 3n) return { prime: true, rounds: [] };
+  if (n % 2n === 0n) return { prime: false, rounds: [] };
+
+  // Write n-1 as 2^r * d
+  let r = 0n, d = n - 1n;
+  while (d % 2n === 0n) { d /= 2n; r++; }
+
+  const results = [];
+  for (let i = 0; i < rounds; i++) {
+    // Pick random a in [2, n-2]
+    const a = randomBigInt(2n, n - 2n);
+    let x = modPow(a, d, n);
+    const detail = { a, d, r, x0: x, squarings: [], pass: false };
+
+    if (x === 1n || x === n - 1n) {
+      detail.pass = true;
+      detail.reason = x === 1n ? 'x₀ = 1' : 'x₀ = n−1';
+      results.push(detail);
+      continue;
+    }
+
+    let passed = false;
+    for (let j = 0n; j < r - 1n; j++) {
+      x = x * x % n;
+      detail.squarings.push(x);
+      if (x === n - 1n) { passed = true; detail.reason = `x = n−1 after ${Number(j)+1} squaring(s)`; break; }
+    }
+    detail.pass = passed;
+    if (!passed) detail.reason = 'composite witness';
+    results.push(detail);
+    if (!passed) return { prime: false, rounds: results, r, d };
+  }
+  return { prime: true, rounds: results, r, d };
+}
+
+function randomBigInt(min, max) {
+  min = BigInt(min); max = BigInt(max);
+  const range = max - min + 1n;
+  const bits = range.toString(2).length;
+  const bytes = Math.ceil(bits / 8);
+  const buf = new Uint8Array(bytes);
+  let val;
+  do {
+    crypto.getRandomValues(buf);
+    val = BigInt('0x' + Array.from(buf).map(b => b.toString(16).padStart(2,'0')).join(''));
+  } while (val >= range);
+  return min + val;
+}
+
+function randomPrime(bits) {
+  bits = Number(bits);
+  const attempts = [];
+  for (let attempt = 0; attempt < 10000; attempt++) {
+    const bytes = Math.ceil(bits / 8);
+    const buf = new Uint8Array(bytes);
+    crypto.getRandomValues(buf);
+    // Set MSB and LSB
+    buf[0] |= (1 << ((bits - 1) % 8));
+    // Ensure odd
+    buf[bytes - 1] |= 1;
+    // Mask off extra high bits if bits isn't a multiple of 8
+    const extraBits = bytes * 8 - bits;
+    if (extraBits > 0) buf[0] &= (0xFF >> extraBits);
+    buf[0] |= (1 << ((bits - 1) % 8));
+
+    let n = BigInt('0x' + Array.from(buf).map(b => b.toString(16).padStart(2,'0')).join(''));
+    if (n % 2n === 0n) n++;
+    const mr = millerRabin(n, bits <= 16 ? 20 : 10);
+    if (mr.prime) return { prime: n, mr, attempts: attempt + 1 };
+  }
+  return null;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Text ↔ Number Encoding
+   ═══════════════════════════════════════════════════════════ */
+function textToNum(text) {
+  return BigInt(Array.from(text).map(c => c.charCodeAt(0).toString().padStart(3, '0')).join(''));
+}
+function numToText(num) {
+  let s = num.toString();
+  while (s.length % 3 !== 0) s = '0' + s;
+  let result = '';
+  for (let i = 0; i < s.length; i += 3) {
+    const code = parseInt(s.substring(i, i + 3));
+    if (code > 0 && code < 65536) result += String.fromCharCode(code);
+  }
+  return result;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI Helpers
+   ═══════════════════════════════════════════════════════════ */
+function toggleExplain(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+  const btn = el.previousElementSibling;
+  if (btn && btn.classList.contains('explain-toggle')) {
+    btn.textContent = el.classList.contains('open')
+      ? btn.textContent.replace('▸', '▾')
+      : btn.textContent.replace('▾', '▸');
+  }
+}
+
+function truncNum(n, max = 60) {
+  const s = n.toString();
+  if (s.length <= max) return s;
+  return s.slice(0, 25) + '…' + s.slice(-25) + ` (${s.length} digits)`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Section 1 — Key Generation
+   ═══════════════════════════════════════════════════════════ */
+
+function generatePrimeInline(which) {
+  const bits = Number(document.getElementById('primeBits').value);
+  const res = randomPrime(bits);
+  if (!res) { alert('Failed to find a prime. Try again.'); return; }
+  document.getElementById('inp-' + which).value = res.prime.toString();
+
+  // Show Miller-Rabin details
+  const target = document.getElementById('mr-detail-' + which);
+  if (res.mr.rounds.length > 0) {
+    let html = `<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:.85rem">Miller-Rabin for ${which} (${bits}-bit, ${res.attempts} candidate${res.attempts>1?'s':''} tested)</summary>`;
+    html += `<p style="font-size:.82rem;margin:6px 0;color:var(--text2)">${which} − 1 = 2<sup>${res.mr.r}</sup> × ${truncNum(res.mr.d, 30)}</p>`;
+    html += '<table><tr><th>Round</th><th>Witness a</th><th>x₀ = a<sup>d</sup> mod n</th><th>Squarings</th><th>Result</th></tr>';
+    res.mr.rounds.forEach((rd, i) => {
+      const cls = rd.pass ? 'pass' : 'fail';
+      const sq = rd.squarings.length ? rd.squarings.map(v => truncNum(v, 20)).join(' → ') : '—';
+      html += `<tr class="${cls}"><td>${i+1}</td><td class="mono">${truncNum(rd.a,20)}</td><td class="mono">${truncNum(rd.x0,20)}</td><td class="mono" style="font-size:.75rem">${sq}</td><td>${rd.pass ? '✓ Pass' : '✗ Fail'}</td></tr>`;
+    });
+    html += '</table></details>';
+    target.innerHTML = html;
+  } else {
+    target.innerHTML = '';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+let rsaKeys = null;
+
+function activateStep(num) {
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById('kg-step' + i);
+    el.classList.remove('active', 'done');
+    if (i < num) el.classList.add('done');
+    if (i === num) el.classList.add('active');
+  }
+}
+
+function kgStep1() {
+  const pStr = document.getElementById('inp-p').value.trim();
+  const qStr = document.getElementById('inp-q').value.trim();
+  if (!pStr || !qStr) { alert('Enter both p and q'); return; }
+  let p, q;
+  try { p = BigInt(pStr); q = BigInt(qStr); } catch { alert('Invalid number'); return; }
+  if (p < 2n || q < 2n) { alert('p and q must be ≥ 2'); return; }
+  if (p === q) { alert('p and q must be different'); return; }
+
+  // Quick primality check
+  const mrP = millerRabin(p, 20);
+  const mrQ = millerRabin(q, 20);
+  if (!mrP.prime) { alert('p does not appear to be prime'); return; }
+  if (!mrQ.prime) { alert('q does not appear to be prime'); return; }
+
+  rsaKeys = { p, q };
+  activateStep(2);
+  kgStep2();
+}
+
+function kgStep2() {
+  const { p, q } = rsaKeys;
+  const n = p * q;
+  rsaKeys.n = n;
+  document.getElementById('kg-step2-body').innerHTML =
+    `<div class="result-box"><span class="tag tag-purple">n</span> = p × q = ${truncNum(p,30)} × ${truncNum(q,30)}<br>= <strong>${truncNum(n)}</strong><br><span style="font-size:.82rem;color:var(--text2)">(${n.toString(2).length} bits)</span></div>` +
+    `<button class="btn btn-primary btn-small" onclick="activateStep(3);kgStep3()">Next Step →</button>`;
+}
+
+function kgStep3() {
+  const { p, q } = rsaKeys;
+  const phi = (p - 1n) * (q - 1n);
+  rsaKeys.phi = phi;
+  document.getElementById('kg-step3-body').innerHTML =
+    `<button class="explain-toggle" onclick="toggleExplain('explainPhi')">Explain ▸</button>` +
+    `<div class="explain-box" id="explainPhi">Euler's totient φ(n) counts integers from 1 to n that are coprime to n. For n = p·q with p,q prime: φ(n) = (p−1)(q−1). This value is crucial because RSA's math relies on Euler's theorem: m<sup>φ(n)</sup> ≡ 1 (mod n) for any m coprime to n.</div>` +
+    `<div class="result-box">φ(n) = (${truncNum(p,25)} − 1) × (${truncNum(q,25)} − 1)<br>= <strong>${truncNum(phi)}</strong></div>` +
+    `<button class="btn btn-primary btn-small" onclick="activateStep(4);kgStep4()">Next Step →</button>`;
+}
+
+function kgStep4() {
+  const { phi } = rsaKeys;
+  const e = 65537n;
+  const g = gcd(e, phi);
+  rsaKeys.e = e;
+  const valid = g === 1n;
+  let fallbackHtml = '';
+  if (!valid) {
+    // Find a valid e
+    let altE = 3n;
+    while (gcd(altE, phi) !== 1n) altE += 2n;
+    rsaKeys.e = altE;
+    fallbackHtml = `<p style="color:var(--red)">65537 shares a factor with φ(n)! Using e = ${altE} instead.</p>`;
+  }
+  document.getElementById('kg-step4-body').innerHTML =
+    `<button class="explain-toggle" onclick="toggleExplain('explainE')">Explain ▸</button>` +
+    `<div class="explain-box" id="explainE">The public exponent <em>e</em> must be coprime to φ(n) — i.e., gcd(e, φ(n)) = 1. The most common choice is <strong>65537</strong> (= 2<sup>16</sup>+1), a Fermat prime. It's a good balance of security and speed (has only two 1-bits in binary: 10000000000000001).</div>` +
+    `<div class="result-box"><span class="tag tag-blue">e</span> = ${rsaKeys.e}<br>gcd(e, φ(n)) = ${valid ? '1 ✓' : g + ' ✗'}</div>` +
+    fallbackHtml +
+    `<button class="btn btn-primary btn-small" onclick="activateStep(5);kgStep5()">Next Step →</button>`;
+}
+
+function kgStep5() {
+  const { e, phi } = rsaKeys;
+  const eg = extendedGcd(e, phi);
+  const d = ((eg.x % phi) + phi) % phi;
+  rsaKeys.d = d;
+
+  // Find the highlighted row (last row where r != 0, i.e., r = gcd = 1)
+  const highlightIdx = eg.rows.length - 2;
+  const sFromTable = eg.rows[highlightIdx].s;
+
+  // Show Extended Euclidean Algorithm table
+  let tbl = '<table><tr><th>Step</th><th>q (quotient)</th><th>r (remainder)</th><th>s (coeff for e)</th><th>t (coeff for φ)</th></tr>';
+  eg.rows.forEach((row, i) => {
+    const cls = i === highlightIdx ? 'highlight' : '';
+    const arrow = i === highlightIdx ? ' ◀ gcd=1' : '';
+    tbl += `<tr class="${cls}"><td>${i}</td><td class="mono">${row.q.toString()}</td><td class="mono">${truncNum(row.r,20)}${arrow}</td><td class="mono">${truncNum(row.s,20)}</td><td class="mono">${truncNum(row.t,20)}</td></tr>`;
+  });
+  tbl += '</table>';
+
+  document.getElementById('kg-step5-body').innerHTML =
+    `<button class="explain-toggle" onclick="toggleExplain('explainD')">Explain ▸</button>` +
+    `<div class="explain-box" id="explainD">
+      <strong>Goal:</strong> Find <em>d</em> such that <em>e · d ≡ 1 (mod φ(n))</em>. This means <em>d</em> is the modular inverse of <em>e</em>.<br><br>
+      <strong>The Extended Euclidean Algorithm</strong> finds this by working through the regular Euclidean Algorithm (repeated division) while simultaneously tracking two extra coefficients.<br><br>
+      <strong>What each column means:</strong>
+      <ul style="margin:8px 0 8px 18px;line-height:1.8">
+        <li><strong>q (quotient)</strong> — The integer quotient when dividing the previous remainder by the current one: q = ⌊r<sub>prev</sub> / r<sub>curr</sub>⌋</li>
+        <li><strong>r (remainder)</strong> — The remainder after division: r<sub>new</sub> = r<sub>prev</sub> − q × r<sub>curr</sub>. This is the standard Euclidean Algorithm. It starts with e and φ(n), and each row reduces the remainder until it reaches 0. The last non-zero remainder is gcd(e, φ(n)), which must equal 1.</li>
+        <li><strong>s (coefficient for e)</strong> — Tracks a multiplier for <em>e</em>. Updated each step: s<sub>new</sub> = s<sub>prev</sub> − q × s<sub>curr</sub>. Starts with s₀ = 1, s₁ = 0.</li>
+        <li><strong>t (coefficient for φ(n))</strong> — Tracks a multiplier for <em>φ(n)</em>. Updated the same way: t<sub>new</sub> = t<sub>prev</sub> − q × t<sub>curr</sub>. Starts with t₀ = 0, t₁ = 1.</li>
+      </ul>
+      <strong>The key invariant</strong> (true at every row): <em>e × s + φ(n) × t = r</em>.<br><br>
+      <strong>Reading the result:</strong> The highlighted row is where r = 1 (the GCD). At that row, <em>e × s + φ(n) × t = 1</em>, which means <em>e × s ≡ 1 (mod φ(n))</em>. So <strong>d = s mod φ(n)</strong>.<br><br>
+      <em>In short: the algorithm simultaneously finds gcd(e, φ(n)) = 1 and the coefficient s that makes e × s ≡ 1 mod φ(n) — that coefficient is our private exponent d.</em><br><br>
+      <strong>Why are there negative numbers?</strong> The s and t coefficients are allowed to be (and usually are) negative. That's expected — the equation e × s + φ(n) × t = r is a <em>linear combination</em>, not a sum of positives. For example, 65537 × (−3) + 100 × 1962 = 1 is perfectly valid. At the end, we only care about s, and if it's negative we simply add φ(n) to get the equivalent positive value for d.
+    </div>` +
+    `<p style="font-size:.85rem;margin:8px 0">Extended GCD table (e = ${truncNum(e,20)}, φ(n) = ${truncNum(phi,20)}):</p>` +
+    `<p style="font-size:.82rem;color:var(--text2);margin-bottom:6px">Each row maintains: e × s + φ(n) × t = r. Negative values in s and t are normal — they are signed coefficients in a linear combination. The highlighted row is where r = gcd = 1.</p>` +
+    tbl +
+    `<div class="result-box" style="border-left:3px solid var(--purple);line-height:2">
+      <strong>Deriving d from the table:</strong><br>
+      <span style="color:var(--text2)">1.</span> From the highlighted row (where r = 1), read <strong>s = ${truncNum(sFromTable, 30)}</strong><br>
+      <span style="color:var(--text2)">2.</span> This means: e × (${truncNum(sFromTable, 20)}) + φ(n) × (${truncNum(eg.rows[highlightIdx].t, 20)}) = 1<br>
+      <span style="color:var(--text2)">3.</span> So: e × (${truncNum(sFromTable, 20)}) ≡ 1 (mod φ(n))` +
+    (sFromTable < 0n
+      ? `<br><span style="color:var(--text2)">4.</span> Since s is negative, convert to positive: d = s + φ(n) = ${truncNum(sFromTable, 20)} + ${truncNum(phi, 20)} = <strong>${truncNum(d, 30)}</strong><br>
+         <span style="font-size:.85rem;color:var(--text2)">Why? Because −3 mod 10 = 7 (add the modulus to make it positive). Negative and positive values are equivalent in modular arithmetic.</span>`
+      : `<br><span style="color:var(--text2)">4.</span> s is already positive, so d = s = <strong>${truncNum(d, 30)}</strong>`) +
+    `</div>` +
+    `<div class="result-box" style="border-left:3px solid var(--red)"><span class="tag tag-red">d</span> = <strong>${truncNum(d)}</strong></div>` +
+    `<p class="mono" style="font-size:.82rem;color:var(--text2)">Verification: e × d mod φ(n) = ${truncNum((e * d) % phi)} ✓</p>` +
+    `<button class="btn btn-primary btn-small" onclick="activateStep(6);kgStep6()">Next Step →</button>`;
+}
+
+function kgStep6() {
+  const { n, e, d, p, q } = rsaKeys;
+  document.getElementById('kg-step6-body').innerHTML =
+    `<div class="grid2">` +
+      `<div class="result-box" style="border-left:3px solid var(--blue)"><strong>Public Key</strong><br><span class="tag tag-purple">n</span> = ${truncNum(n,40)}<br><span class="tag tag-blue">e</span> = ${e}</div>` +
+      `<div class="result-box" style="border-left:3px solid var(--red)"><strong>Private Key</strong><br><span class="tag tag-purple">n</span> = ${truncNum(n,40)}<br><span class="tag tag-red">d</span> = ${truncNum(d,40)}</div>` +
+    `</div>`;
+
+  // Enable sections 3, 4, 5
+  document.getElementById('encdec-nokey').style.display = 'none';
+  document.getElementById('encdec-ready').style.display = 'block';
+  document.getElementById('sig-nokey').style.display = 'none';
+  document.getElementById('sig-ready').style.display = 'block';
+  document.getElementById('fmt-nokey').style.display = 'none';
+  document.getElementById('fmt-ready').style.display = 'block';
+  renderKeyFormats();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Section 3 — Encrypt / Decrypt
+   ═══════════════════════════════════════════════════════════ */
+// Split text into chunks that each encode to a number < n
+function textToChunks(text, n) {
+  const nDigits = n.toString().length;
+  // Each char = 3 digits; max chars per chunk so that the number stays < n
+  const charsPerChunk = Math.floor((nDigits - 1) / 3);
+  if (charsPerChunk < 1) return null; // n is too small for even 1 character
+  const chunks = [];
+  for (let i = 0; i < text.length; i += charsPerChunk) {
+    chunks.push(text.substring(i, i + charsPerChunk));
+  }
+  return chunks;
+}
+
+function doEncrypt() {
+  if (!rsaKeys) return;
+  const raw = document.getElementById('inp-msg').value;
+  if (!raw) { alert('Enter a message'); return; }
+
+  const { n, e, d } = rsaKeys;
+
+  // Determine if input is a plain number
+  if (/^\d+$/.test(raw.trim())) {
+    const m = BigInt(raw.trim());
+    if (m >= n) { alert('Number must be less than n (' + n.toString().length + ' digits). Use a smaller number or larger key.'); return; }
+    document.getElementById('enc-result').innerHTML = renderSingleEncDec(m, false, raw);
+    return;
+  }
+
+  // Text mode — split into chunks that fit within n
+  const chunks = textToChunks(raw, n);
+  if (!chunks) { alert('Key is too small to encrypt even one character. Use larger primes (32+ bits).'); return; }
+
+  let html = '';
+  html += `<div class="result-box"><strong>Text chunking:</strong> "${raw}" split into ${chunks.length} block${chunks.length>1?'s':''} of up to ${Math.floor((n.toString().length - 1) / 3)} character${Math.floor((n.toString().length - 1) / 3)>1?'s':''} each (so each block's number &lt; n)</div>`;
+
+  const ciphertexts = [];
+  const recoveredParts = [];
+
+  chunks.forEach((chunk, idx) => {
+    const m = textToNum(chunk);
+    const c = modPow(m, e, n);
+    const mRec = modPow(c, d, n);
+    ciphertexts.push(c);
+    recoveredParts.push(numToText(mRec));
+
+    html += `<div style="margin:12px 0;padding:12px 16px;background:var(--bg);border:1px solid var(--border);border-radius:8px">`;
+    html += `<strong>Block ${idx + 1}:</strong> "${chunk}"<br>`;
+    html += `<span style="font-size:.85rem;color:var(--text2)">Encoded: ${truncNum(m, 30)}</span><br>`;
+
+    // Flow
+    html += `<div class="flow" style="margin:8px 0">
+      <div class="flow-box" style="background:var(--green-light);color:#1a7a32;font-size:.82rem">m = ${truncNum(m, 15)}</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box" style="background:var(--blue-light);color:var(--blue);font-size:.82rem">c = ${truncNum(c, 15)}</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box" style="background:var(--green-light);color:#1a7a32;font-size:.82rem">m = ${truncNum(mRec, 15)}</div>
+    </div>`;
+
+    // Expandable steps (only show for first block or small key)
+    if (chunks.length <= 3) {
+      const encSteps = modPowSteps(m, e, n);
+      const decSteps = modPowSteps(c, d, n);
+      html += `<details><summary style="cursor:pointer;font-weight:600;font-size:.85rem">Encryption steps (${encSteps.steps.length})</summary>${renderSqMulTable(encSteps.steps)}</details>`;
+      html += `<details><summary style="cursor:pointer;font-weight:600;font-size:.85rem">Decryption steps (${decSteps.steps.length})</summary>${renderSqMulTable(decSteps.steps)}</details>`;
+    }
+
+    const match = m === mRec;
+    html += `<span class="mono" style="font-size:.82rem">Recovered: "${numToText(mRec)}" ${match ? '<span class="tag tag-green">✓</span>' : '<span class="tag" style="background:#fde8e8;color:var(--red)">✗</span>'}</span>`;
+    html += `</div>`;
+  });
+
+  // Overall result
+  const fullRecovered = recoveredParts.join('');
+  html += `<div class="result-box" style="border-left:3px solid var(--green)">
+    <strong>Full recovered message:</strong> "${fullRecovered}"<br>
+    ${fullRecovered === raw ? '<span class="tag tag-green">Match ✓</span>' : '<span class="tag" style="background:#fde8e8;color:var(--red)">Mismatch ✗</span>'}
+  </div>`;
+
+  document.getElementById('enc-result').innerHTML = html;
+}
+
+// Encrypt/decrypt a single numeric message (no chunking)
+function renderSingleEncDec(m, isText, rawDisplay) {
+  const { n, e, d } = rsaKeys;
+  const encSteps = modPowSteps(m, e, n);
+  const c = encSteps.result;
+  const decSteps = modPowSteps(c, d, n);
+  const mRecovered = decSteps.result;
+
+  let html = '';
+  if (isText) html += `<div class="result-box"><strong>Text encoding:</strong> "${rawDisplay}" → ${truncNum(m)}</div>`;
+
+  html += `<div class="flow">
+    <div class="flow-box" style="background:var(--green-light);color:#1a7a32">m = ${truncNum(m, 20)}</div>
+    <span class="flow-arrow">→ c = m<sup>e</sup> mod n →</span>
+    <div class="flow-box" style="background:var(--blue-light);color:var(--blue)">c = ${truncNum(c, 20)}</div>
+    <span class="flow-arrow">→ m = c<sup>d</sup> mod n →</span>
+    <div class="flow-box" style="background:var(--green-light);color:#1a7a32">m = ${truncNum(mRecovered, 20)}</div>
+  </div>`;
+
+  html += `<details><summary style="cursor:pointer;font-weight:600;font-size:.9rem;margin:8px 0">Encryption square-and-multiply (${encSteps.steps.length} steps)</summary>${renderSqMulTable(encSteps.steps)}</details>`;
+  html += `<details><summary style="cursor:pointer;font-weight:600;font-size:.9rem;margin:8px 0">Decryption square-and-multiply (${decSteps.steps.length} steps)</summary>${renderSqMulTable(decSteps.steps)}</details>`;
+
+  const recovered = isText ? numToText(mRecovered) : mRecovered.toString();
+  html += `<div class="result-box" style="border-left:3px solid var(--green)"><strong>Recovered:</strong> ${isText ? '"' + recovered + '"' : recovered}<br>`;
+  html += m === mRecovered
+    ? '<span class="tag tag-green">Match ✓</span>'
+    : '<span class="tag" style="background:#fde8e8;color:var(--red)">Mismatch ✗</span>';
+  html += '</div>';
+  return html;
+}
+
+function renderSqMulTable(steps) {
+  if (steps.length > 200) {
+    return `<p style="font-size:.85rem;color:var(--text2)">Too many steps to display (${steps.length}). The computation completed correctly.</p>`;
+  }
+  let t = '<table><tr><th>#</th><th>Bit</th><th>After Square</th><th>Multiply?</th><th>Result</th></tr>';
+  steps.forEach((s, i) => {
+    t += `<tr><td>${i}</td><td>${s.bit}</td><td class="mono">${truncNum(s.squared,20)}</td><td>${s.multiplied ? 'Yes' : '—'}</td><td class="mono">${truncNum(s.after,20)}</td></tr>`;
+  });
+  t += '</table>';
+  return t;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Section 4 — Key Formats
+   ═══════════════════════════════════════════════════════════ */
+
+// Minimal ASN.1 DER encoder
+function asn1Int(bigint) {
+  bigint = BigInt(bigint);
+  let hex = bigint.toString(16);
+  if (hex.length % 2) hex = '0' + hex;
+  // Add leading zero if high bit set (positive integer)
+  if (parseInt(hex.substring(0, 2), 16) >= 0x80) hex = '00' + hex;
+  const bytes = hexToBytes(hex);
+  return tlv(0x02, bytes);
+}
+
+function tlv(tag, value) {
+  const len = encodeLength(value.length);
+  return [tag, ...len, ...value];
+}
+
+function encodeLength(len) {
+  if (len < 0x80) return [len];
+  const bytes = [];
+  let tmp = len;
+  while (tmp > 0) { bytes.unshift(tmp & 0xff); tmp >>= 8; }
+  return [0x80 | bytes.length, ...bytes];
+}
+
+function asn1Sequence(contents) {
+  return tlv(0x30, contents);
+}
+
+function asn1BitString(contents) {
+  // Wrapping in a BIT STRING: prepend 0x00 (unused bits = 0)
+  return tlv(0x03, [0x00, ...contents]);
+}
+
+function asn1OctetString(contents) {
+  return tlv(0x04, contents);
+}
+
+function hexToBytes(hex) {
+  const bytes = [];
+  for (let i = 0; i < hex.length; i += 2) bytes.push(parseInt(hex.substring(i, i + 2), 16));
+  return bytes;
+}
+
+function bytesToBase64(bytes) {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+function pemWrap(label, derBytes) {
+  const b64 = bytesToBase64(derBytes);
+  const lines = [];
+  for (let i = 0; i < b64.length; i += 64) lines.push(b64.substring(i, i + 64));
+  return `-----BEGIN ${label}-----\n${lines.join('\n')}\n-----END ${label}-----`;
+}
+
+// RSA OID: 1.2.840.113549.1.1.1
+const RSA_OID = [0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
+const ASN1_NULL = [0x05, 0x00];
+
+function renderKeyFormats() {
+  if (!rsaKeys) return;
+  const { n, e, d, p, q } = rsaKeys;
+
+  // CRT components
+  const dp = d % (p - 1n);
+  const dq = d % (q - 1n);
+  const qinv = modInverse(q, p);
+
+  // PKCS#1 Public Key
+  const pkcs1PubDer = asn1Sequence([...asn1Int(n), ...asn1Int(e)]);
+  document.getElementById('fmt-pkcs1-pub').textContent = pemWrap('RSA PUBLIC KEY', pkcs1PubDer);
+  document.getElementById('asn1-pkcs1-pub').textContent =
+`SEQUENCE {
+  INTEGER  n = ${truncNum(n, 50)}
+  INTEGER  e = ${e}
+}`;
+
+  // X.509/SPKI Public Key
+  const algId = asn1Sequence([...RSA_OID, ...ASN1_NULL]);
+  const spkiDer = asn1Sequence([...algId, ...asn1BitString(pkcs1PubDer)]);
+  document.getElementById('fmt-spki-pub').textContent = pemWrap('PUBLIC KEY', spkiDer);
+  document.getElementById('asn1-spki').textContent =
+`SEQUENCE {                          -- SubjectPublicKeyInfo
+  SEQUENCE {                        -- AlgorithmIdentifier
+    OID  1.2.840.113549.1.1.1       -- rsaEncryption
+    NULL                            -- parameters
+  }
+  BIT STRING {                      -- subjectPublicKey
+    SEQUENCE {                      -- RSAPublicKey (PKCS#1)
+      INTEGER  n = ${truncNum(n, 40)}
+      INTEGER  e = ${e}
+    }
+  }
+}`;
+
+  // PKCS#1 Private Key
+  const pkcs1PrivDer = asn1Sequence([
+    ...asn1Int(0n),   // version
+    ...asn1Int(n),
+    ...asn1Int(e),
+    ...asn1Int(d),
+    ...asn1Int(p),
+    ...asn1Int(q),
+    ...asn1Int(dp),
+    ...asn1Int(dq),
+    ...asn1Int(qinv),
+  ]);
+  document.getElementById('fmt-pkcs1-priv').textContent = pemWrap('RSA PRIVATE KEY', pkcs1PrivDer);
+  document.getElementById('asn1-pkcs1-priv').textContent =
+`SEQUENCE {
+  INTEGER  version = 0              -- two-prime
+  INTEGER  n       = ${truncNum(n, 40)}
+  INTEGER  e       = ${e}
+  INTEGER  d       = ${truncNum(d, 40)}
+  INTEGER  p       = ${truncNum(p, 40)}
+  INTEGER  q       = ${truncNum(q, 40)}
+  INTEGER  dp      = ${truncNum(dp, 40)}  -- d mod (p-1)
+  INTEGER  dq      = ${truncNum(dq, 40)}  -- d mod (q-1)
+  INTEGER  qinv    = ${truncNum(qinv, 40)}  -- q^-1 mod p
+}`;
+
+  // PKCS#8 Private Key
+  const pkcs8Der = asn1Sequence([
+    ...asn1Int(0n),  // version
+    ...asn1Sequence([...RSA_OID, ...ASN1_NULL]),
+    ...asn1OctetString(pkcs1PrivDer),
+  ]);
+  document.getElementById('fmt-pkcs8-priv').textContent = pemWrap('PRIVATE KEY', pkcs8Der);
+  document.getElementById('asn1-pkcs8').textContent =
+`SEQUENCE {                          -- PrivateKeyInfo (PKCS#8)
+  INTEGER  version = 0
+  SEQUENCE {                        -- AlgorithmIdentifier
+    OID  1.2.840.113549.1.1.1       -- rsaEncryption
+    NULL                            -- parameters
+  }
+  OCTET STRING {                    -- privateKey (contains PKCS#1)
+    SEQUENCE {                      -- RSAPrivateKey (PKCS#1)
+      INTEGER  version = 0
+      INTEGER  n, e, d, p, q, dp, dq, qinv
+    }
+  }
+}`;
+
+  // Byte map
+  renderByteMap(pkcs1PubDer);
+}
+
+function renderByteMap(derBytes) {
+  // Color regions: tag bytes, length bytes, and value bytes for each TLV
+  const colors = {
+    seqTag: '#7b61ff', seqLen: '#a78bfa',
+    intTag1: '#0071e3', intLen1: '#5ba3f5', intVal1: '#a8d0fa',
+    intTag2: '#e34040', intLen2: '#f08080', intVal2: '#f5b7b7',
+  };
+  const legend = [
+    { color: colors.seqTag, label: 'SEQUENCE tag' },
+    { color: colors.seqLen, label: 'SEQUENCE length' },
+    { color: colors.intTag1, label: 'INTEGER tag (n)' },
+    { color: colors.intLen1, label: 'INTEGER length (n)' },
+    { color: colors.intVal1, label: 'INTEGER value (n)' },
+    { color: colors.intTag2, label: 'INTEGER tag (e)' },
+    { color: colors.intLen2, label: 'INTEGER length (e)' },
+    { color: colors.intVal2, label: 'INTEGER value (e)' },
+  ];
+
+  // Parse the structure to identify regions
+  const regions = [];
+  let pos = 0;
+  // SEQUENCE tag
+  regions.push({ start: pos, end: pos + 1, color: colors.seqTag }); pos++;
+  // SEQUENCE length
+  const seqLenSize = (derBytes[pos] & 0x80) ? 1 + (derBytes[pos] & 0x7f) : 1;
+  regions.push({ start: pos, end: pos + seqLenSize, color: colors.seqLen }); pos += seqLenSize;
+  // First INTEGER (n)
+  regions.push({ start: pos, end: pos + 1, color: colors.intTag1 }); pos++;
+  const int1LenSize = (derBytes[pos] & 0x80) ? 1 + (derBytes[pos] & 0x7f) : 1;
+  let int1ValLen = 0;
+  if (derBytes[pos] < 0x80) { int1ValLen = derBytes[pos]; }
+  else { const nb = derBytes[pos] & 0x7f; for(let i=0;i<nb;i++) int1ValLen = (int1ValLen << 8) | derBytes[pos+1+i]; }
+  regions.push({ start: pos, end: pos + int1LenSize, color: colors.intLen1 }); pos += int1LenSize;
+  regions.push({ start: pos, end: pos + int1ValLen, color: colors.intVal1 }); pos += int1ValLen;
+  // Second INTEGER (e)
+  if (pos < derBytes.length) {
+    regions.push({ start: pos, end: pos + 1, color: colors.intTag2 }); pos++;
+    const int2LenSize = (derBytes[pos] & 0x80) ? 1 + (derBytes[pos] & 0x7f) : 1;
+    let int2ValLen = 0;
+    if (derBytes[pos] < 0x80) { int2ValLen = derBytes[pos]; }
+    else { const nb = derBytes[pos] & 0x7f; for(let i=0;i<nb;i++) int2ValLen = (int2ValLen << 8) | derBytes[pos+1+i]; }
+    regions.push({ start: pos, end: pos + int2LenSize, color: colors.intLen2 }); pos += int2LenSize;
+    regions.push({ start: pos, end: pos + int2ValLen, color: colors.intVal2 }); pos += int2ValLen;
+  }
+
+  // Build color array
+  const byteColors = new Array(derBytes.length).fill('#999');
+  regions.forEach(r => { for (let i = r.start; i < r.end && i < derBytes.length; i++) byteColors[i] = r.color; });
+
+  let mapHtml = '<div class="byte-map">';
+  derBytes.forEach((b, i) => {
+    mapHtml += `<span style="background:${byteColors[i]}" title="Byte ${i}: 0x${b.toString(16).padStart(2,'0')}">${b.toString(16).padStart(2,'0').toUpperCase()}</span>`;
+  });
+  mapHtml += '</div>';
+  document.getElementById('byteMapContainer').innerHTML = mapHtml;
+
+  let legendHtml = '<div style="display:flex;flex-wrap:wrap;gap:10px">';
+  legend.forEach(l => {
+    legendHtml += `<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:${l.color};display:inline-block"></span>${l.label}</span>`;
+  });
+  legendHtml += '</div>';
+  document.getElementById('byteMapLegend').innerHTML = legendHtml;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Section 5 — Digital Signatures
+   ═══════════════════════════════════════════════════════════ */
+// Store last signature data for tamper demo
+let lastSigData = null;
+
+function doSign() {
+  if (!rsaKeys) return;
+  const raw = document.getElementById('inp-sig-msg').value;
+  if (!raw) { alert('Enter a message'); return; }
+
+  const { n, e, d } = rsaKeys;
+
+  // Plain number mode
+  if (/^\d+$/.test(raw.trim())) {
+    const m = BigInt(raw.trim());
+    if (m >= n) { alert('Number must be less than n. Use a smaller number or larger key.'); return; }
+    const sig = modPow(m, d, n);
+    const mVerified = modPow(sig, e, n);
+    lastSigData = { blocks: [{ m, sig }], raw };
+    let html = renderSigBlock(m, sig, mVerified, 0, 1);
+    html += renderTamperButton();
+    document.getElementById('sig-result').innerHTML = html;
+    return;
+  }
+
+  // Text mode — chunk just like encryption
+  const chunks = textToChunks(raw, n);
+  if (!chunks) { alert('Key is too small to sign even one character. Use larger primes (32+ bits).'); return; }
+
+  let html = '';
+  if (chunks.length > 1) {
+    html += `<div class="result-box"><strong>Text chunking:</strong> "${raw}" split into ${chunks.length} blocks (each block's number must be &lt; n)</div>`;
+  }
+
+  const blocks = [];
+  let allValid = true;
+
+  chunks.forEach((chunk, idx) => {
+    const m = textToNum(chunk);
+    const sig = modPow(m, d, n);
+    const mVerified = modPow(sig, e, n);
+    const valid = m === mVerified;
+    if (!valid) allValid = false;
+    blocks.push({ m, sig, chunk });
+    html += `<div style="margin:12px 0;padding:12px 16px;background:var(--bg);border:1px solid var(--border);border-radius:8px">`;
+    html += `<strong>Block ${idx + 1}:</strong> "${chunk}"`;
+    html += renderSigBlock(m, sig, mVerified, idx, chunks.length);
+    html += `</div>`;
+  });
+
+  lastSigData = { blocks, raw };
+
+  html += `<div class="result-box" style="border-left:3px solid ${allValid ? 'var(--green)' : 'var(--red)'}">
+    <strong>All ${chunks.length} block signatures:</strong> ${allValid ? '<span class="tag tag-green">Valid ✓</span>' : '<span class="tag" style="background:#fde8e8;color:var(--red)">Some Invalid ✗</span>'}
+  </div>`;
+
+  html += renderTamperButton();
+  document.getElementById('sig-result').innerHTML = html;
+}
+
+function renderSigBlock(m, sig, mVerified, idx, total) {
+  const valid = m === mVerified;
+  let html = '<div class="sig-flow">';
+  html += `<div class="sig-box" style="border-left:3px solid var(--red)">
+    <h4>Signing <span class="tag tag-red">Private Key</span></h4>
+    <p class="mono" style="font-size:.82rem">m = ${truncNum(m, 20)}</p>
+    <p class="mono" style="font-size:.82rem">s = m<sup>d</sup> mod n</p>
+    <p class="mono" style="font-size:.82rem"><strong>s = ${truncNum(sig, 25)}</strong></p>
+  </div>`;
+  html += `<div class="sig-box" style="border-left:3px solid var(--blue)">
+    <h4>Verification <span class="tag tag-blue">Public Key</span></h4>
+    <p class="mono" style="font-size:.82rem">s = ${truncNum(sig, 20)}</p>
+    <p class="mono" style="font-size:.82rem">m' = s<sup>e</sup> mod n</p>
+    <p class="mono" style="font-size:.82rem"><strong>m' = ${truncNum(mVerified, 25)}</strong></p>
+    <p style="margin-top:6px">${valid ? '<span class="tag tag-green">Valid ✓ m\' = m</span>' : '<span class="tag" style="background:#fde8e8;color:var(--red)">Invalid ✗</span>'}</p>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+function renderTamperButton() {
+  return `<div style="margin-top:12px">
+    <button class="btn btn-secondary btn-small" onclick="tamperDemo()">Tamper Demo — modify message and re-verify</button>
+    <div id="tamper-result"></div>
+  </div>`;
+}
+
+function tamperDemo() {
+  if (!lastSigData || !lastSigData.blocks.length) return;
+  const { n, e } = rsaKeys;
+  // Tamper with the first block
+  const block = lastSigData.blocks[0];
+  const tampered = block.m + 1n;
+  const mVerified = modPow(block.sig, e, n);
+  const html = `<div class="result-box" style="margin-top:8px;border-left:3px solid var(--red)">
+    <strong>Original message (block 1):</strong> ${truncNum(block.m, 30)}<br>
+    <strong>Tampered message:</strong> ${truncNum(tampered, 30)}<br>
+    <strong>Signature verification:</strong> s<sup>e</sup> mod n = ${truncNum(mVerified, 30)}<br>
+    tampered ≠ s<sup>e</sup> mod n → <span class="tag" style="background:#fde8e8;color:var(--red)">Invalid ✗</span><br>
+    <span style="font-size:.85rem;color:var(--text2)">The original signature no longer matches the modified message, proving tampering.</span>
+  </div>`;
+  document.getElementById('tamper-result').innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Scroll animations
+   ═══════════════════════════════════════════════════════════ */
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08 });
+document.querySelectorAll('.card').forEach(c => observer.observe(c));
+</script>
+</body>
+</html>
