@@ -110,6 +110,10 @@ tr.highlight{background:#fff3cd}
 <header>
   <h1>RSA Encryption Tutorial</h1>
   <p>An interactive, step-by-step guide to understanding RSA — from prime generation to digital signatures.</p>
+  <div style="margin-top:14px;display:flex;gap:10px;justify-content:center">
+    <button class="btn btn-secondary btn-small" id="btn-save" onclick="saveSession()">Save Session</button>
+    <button class="btn btn-secondary btn-small" id="btn-load" onclick="loadSession()">Load Session</button>
+  </div>
 </header>
 
 <!-- ═══════════════════════ 1  KEY GENERATION ═══════════════════════ -->
@@ -212,6 +216,32 @@ tr.highlight{background:#fff3cd}
       <strong>Decryption:</strong> m = c<sup>d</sup> mod n &nbsp;— only the holder of <em>d</em> can recover the message.<br><br>
       Text is converted to a number by encoding each character as a 3-digit decimal (its char code) and concatenating them.
       If the resulting number ≥ n, the message is too long for this key size.
+    </div>
+    <button class="explain-toggle" onclick="toggleExplain('explainBrute')">Why can't an attacker just try every exponent? ▸</button>
+    <div class="explain-box" id="explainBrute">
+      <strong>The question:</strong> An attacker has the ciphertext <em>c</em> and the public key (<em>e</em>, <em>n</em>). They know decryption is just
+      c<sup>d</sup> mod n. Why not try c<sup>1</sup>, c<sup>2</sup>, c<sup>3</sup>, … until they stumble on <em>d</em> and recover the message?<br><br>
+
+      <strong>Answer: the number of possibilities is astronomically large.</strong><br>
+      The private exponent <em>d</em> is roughly the same size as <em>n</em>. For a real 2048-bit RSA key, <em>d</em> is approximately a
+      <strong>600-digit number</strong> — on the order of 2<sup>2048</sup> possible values. To put that in perspective:<br>
+      <ul style="margin:8px 0 8px 18px;line-height:1.8">
+        <li>Even at <strong>1 trillion guesses per second</strong>, exhausting 2<sup>2048</sup> possibilities would take roughly 10<sup>596</sup> years.</li>
+        <li>The <strong>age of the universe</strong> is only about 10<sup>10</sup> years.</li>
+        <li>There are only about 10<sup>80</sup> atoms in the observable universe.</li>
+      </ul>
+      Even the small keys in this tutorial (16-bit primes → ~32-bit <em>n</em>) give a <em>d</em> with billions of possibilities — already impractical
+      to brute-force.<br><br>
+
+      <strong>It gets worse for the attacker:</strong> unlike a password guess where you get instant feedback ("access granted"),
+      each trial exponentiation produces <em>some</em> number. The attacker must also <strong>recognize</strong> whether that number
+      decodes to a meaningful message — which adds another layer of difficulty, especially for encrypted binary data or
+      random-looking plaintexts.<br><br>
+
+      <strong>Why not use a smarter shortcut?</strong> Computing <em>d</em> directly requires knowing φ(n) = (p−1)(q−1), which requires
+      factoring <em>n</em> into <em>p</em> and <em>q</em>. The best known factoring algorithms for large numbers are <em>sub-exponential</em> but
+      still far too slow for properly sized keys. This is the <strong>RSA assumption</strong>: factoring the product of two large primes
+      is computationally infeasible.
     </div>
     <div id="enc-result"></div>
   </div>
@@ -487,7 +517,8 @@ function toggleExplain(id) {
 function truncNum(n, max = 60) {
   const s = n.toString();
   if (s.length <= max) return s;
-  return s.slice(0, 25) + '…' + s.slice(-25) + ` (${s.length} digits)`;
+  const half = Math.max(4, Math.floor(max / 2));
+  return s.slice(0, half) + '…' + s.slice(-half) + ` (${s.length} digits)`;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -603,11 +634,25 @@ function kgStep5() {
   const sFromTable = eg.rows[highlightIdx].s;
 
   // Show Extended Euclidean Algorithm table
-  let tbl = '<table><tr><th>Step</th><th>q (quotient)</th><th>r (remainder)</th><th>s (coeff for e)</th><th>t (coeff for φ)</th></tr>';
+  let tbl = '<table><tr><th>Step</th><th>q (quotient)</th><th>r (remainder)</th><th>s (coeff for e)</th><th>t (coeff for φ)</th><th style="font-family:var(--sans);font-weight:600;font-size:.78rem;color:var(--text2)">How this row was computed</th></tr>';
   eg.rows.forEach((row, i) => {
     const cls = i === highlightIdx ? 'highlight' : '';
     const arrow = i === highlightIdx ? ' ◀ gcd=1' : '';
-    tbl += `<tr class="${cls}"><td>${i}</td><td class="mono">${row.q.toString()}</td><td class="mono">${truncNum(row.r,20)}${arrow}</td><td class="mono">${truncNum(row.s,20)}</td><td class="mono">${truncNum(row.t,20)}</td></tr>`;
+    let derivation = '';
+    if (i === 0) {
+      derivation = 'Initial: r=e, s=1, t=0';
+    } else if (i === 1) {
+      derivation = 'Initial: r=φ(n), s=0, t=1';
+    } else {
+      const prev2 = eg.rows[i - 2];
+      const prev1 = eg.rows[i - 1];
+      const i2 = i - 2, i1 = i - 1;
+      derivation = `q = ⌊r<sub>${i2}</sub> / r<sub>${i1}</sub>⌋ = ⌊${truncNum(prev2.r,14)} / ${truncNum(prev1.r,14)}⌋ = ${truncNum(row.q,14)}<br>`
+        + `r = r<sub>${i2}</sub> − q×r<sub>${i1}</sub> = ${truncNum(prev2.r,14)} − ${truncNum(row.q,14)}×${truncNum(prev1.r,14)} = ${truncNum(row.r,14)}<br>`
+        + `s = s<sub>${i2}</sub> − q×s<sub>${i1}</sub> = ${truncNum(prev2.s,14)} − ${truncNum(row.q,14)}×${truncNum(prev1.s,14)} = ${truncNum(row.s,14)}<br>`
+        + `t = t<sub>${i2}</sub> − q×t<sub>${i1}</sub> = ${truncNum(prev2.t,14)} − ${truncNum(row.q,14)}×${truncNum(prev1.t,14)} = ${truncNum(row.t,14)}`;
+    }
+    tbl += `<tr class="${cls}"><td>${i}</td><td class="mono">${row.q.toString()}</td><td class="mono">${truncNum(row.r,20)}${arrow}</td><td class="mono">${truncNum(row.s,20)}</td><td class="mono">${truncNum(row.t,20)}</td><td style="font-size:.72rem;text-align:left;line-height:1.5">${derivation}</td></tr>`;
   });
   tbl += '</table>';
 
@@ -616,20 +661,31 @@ function kgStep5() {
     `<div class="explain-box" id="explainD">
       <strong>Goal:</strong> Find <em>d</em> such that <em>e · d ≡ 1 (mod φ(n))</em>. This means <em>d</em> is the modular inverse of <em>e</em>.<br><br>
       <strong>The Extended Euclidean Algorithm</strong> finds this by working through the regular Euclidean Algorithm (repeated division) while simultaneously tracking two extra coefficients.<br><br>
-      <strong>What each column means:</strong>
+      <strong>How each row is computed from the TWO rows before it:</strong><br>
+      The first two rows are initialization (row 0: r=e, s=1, t=0; row 1: r=φ(n), s=0, t=1). Every row after that uses the <em>two previous rows</em> — call them row[i−2] and row[i−1]:
       <ul style="margin:8px 0 8px 18px;line-height:1.8">
-        <li><strong>q (quotient)</strong> — The integer quotient when dividing the previous remainder by the current one: q = ⌊r<sub>prev</sub> / r<sub>curr</sub>⌋</li>
-        <li><strong>r (remainder)</strong> — The remainder after division: r<sub>new</sub> = r<sub>prev</sub> − q × r<sub>curr</sub>. This is the standard Euclidean Algorithm. It starts with e and φ(n), and each row reduces the remainder until it reaches 0. The last non-zero remainder is gcd(e, φ(n)), which must equal 1.</li>
-        <li><strong>s (coefficient for e)</strong> — Tracks a multiplier for <em>e</em>. Updated each step: s<sub>new</sub> = s<sub>prev</sub> − q × s<sub>curr</sub>. Starts with s₀ = 1, s₁ = 0.</li>
-        <li><strong>t (coefficient for φ(n))</strong> — Tracks a multiplier for <em>φ(n)</em>. Updated the same way: t<sub>new</sub> = t<sub>prev</sub> − q × t<sub>curr</sub>. Starts with t₀ = 0, t₁ = 1.</li>
+        <li><strong>q</strong> = ⌊r[i−2] / r[i−1]⌋ &nbsp;— integer division of the remainders from two rows back and one row back</li>
+        <li><strong>r</strong> = r[i−2] − q × r[i−1] &nbsp;— the new remainder (standard Euclidean step). Stops when r = 0.</li>
+        <li><strong>s</strong> = s[i−2] − q × s[i−1] &nbsp;— same recurrence applied to the s coefficients</li>
+        <li><strong>t</strong> = t[i−2] − q × t[i−1] &nbsp;— same recurrence applied to the t coefficients</li>
       </ul>
+      So row 10 is computed from rows 8 and 9, row 9 from rows 7 and 8, etc. The "Derivation" column in the table shows the exact arithmetic for every row.
       <strong>The key invariant</strong> (true at every row): <em>e × s + φ(n) × t = r</em>.<br><br>
       <strong>Reading the result:</strong> The highlighted row is where r = 1 (the GCD). At that row, <em>e × s + φ(n) × t = 1</em>, which means <em>e × s ≡ 1 (mod φ(n))</em>. So <strong>d = s mod φ(n)</strong>.<br><br>
       <em>In short: the algorithm simultaneously finds gcd(e, φ(n)) = 1 and the coefficient s that makes e × s ≡ 1 mod φ(n) — that coefficient is our private exponent d.</em><br><br>
       <strong>Why are there negative numbers?</strong> The s and t coefficients are allowed to be (and usually are) negative. That's expected — the equation e × s + φ(n) × t = r is a <em>linear combination</em>, not a sum of positives. For example, 65537 × (−3) + 100 × 1962 = 1 is perfectly valid. At the end, we only care about s, and if it's negative we simply add φ(n) to get the equivalent positive value for d.
     </div>` +
     `<p style="font-size:.85rem;margin:8px 0">Extended GCD table (e = ${truncNum(e,20)}, φ(n) = ${truncNum(phi,20)}):</p>` +
-    `<p style="font-size:.82rem;color:var(--text2);margin-bottom:6px">Each row maintains: e × s + φ(n) × t = r. Negative values in s and t are normal — they are signed coefficients in a linear combination. The highlighted row is where r = gcd = 1.</p>` +
+    `<div style="font-size:.82rem;color:var(--text2);margin-bottom:10px;line-height:1.7">
+      Each row is computed from the <strong>two previous rows</strong> (row[i−2] and row[i−1]) using:<br>
+      <span style="font-family:var(--mono);display:inline-block;margin:4px 0 4px 12px">
+        q<sub>i</sub> = ⌊r<sub>i−2</sub> / r<sub>i−1</sub>⌋ &nbsp;&nbsp;
+        r<sub>i</sub> = r<sub>i−2</sub> − q<sub>i</sub> × r<sub>i−1</sub> &nbsp;&nbsp;
+        s<sub>i</sub> = s<sub>i−2</sub> − q<sub>i</sub> × s<sub>i−1</sub> &nbsp;&nbsp;
+        t<sub>i</sub> = t<sub>i−2</sub> − q<sub>i</sub> × t<sub>i−1</sub>
+      </span><br>
+      The last column shows the exact arithmetic with row references (e.g. r<sub>3</sub> means the r value from row 3). The highlighted row is where r = gcd = 1.
+    </div>` +
     tbl +
     `<div class="result-box" style="border-left:3px solid var(--purple);line-height:2">
       <strong>Deriving d from the table:</strong><br>
@@ -725,6 +781,12 @@ function doEncrypt() {
       <div class="flow-box" style="background:var(--green-light);color:#1a7a32;font-size:.82rem">m = ${truncNum(mRec, 15)}</div>
     </div>`;
 
+    // Explicit math
+    html += `<div class="result-box" style="font-size:.85rem;line-height:1.9">
+      <strong>Encrypt:</strong> c = m<sup>e</sup> mod n = ${truncNum(m,20)}<sup>${truncNum(e,10)}</sup> mod ${truncNum(n,20)} = <strong>${truncNum(c,20)}</strong><br>
+      <strong>Decrypt:</strong> m = c<sup>d</sup> mod n = ${truncNum(c,20)}<sup>${truncNum(d,20)}</sup> mod ${truncNum(n,20)} = <strong>${truncNum(mRec,20)}</strong>
+    </div>`;
+
     // Expandable steps (only show for first block or small key)
     if (chunks.length <= 3) {
       const encSteps = modPowSteps(m, e, n);
@@ -765,6 +827,11 @@ function renderSingleEncDec(m, isText, rawDisplay) {
     <div class="flow-box" style="background:var(--blue-light);color:var(--blue)">c = ${truncNum(c, 20)}</div>
     <span class="flow-arrow">→ m = c<sup>d</sup> mod n →</span>
     <div class="flow-box" style="background:var(--green-light);color:#1a7a32">m = ${truncNum(mRecovered, 20)}</div>
+  </div>`;
+
+  html += `<div class="result-box" style="font-size:.85rem;line-height:1.9">
+    <strong>Encrypt:</strong> c = m<sup>e</sup> mod n = ${truncNum(m,20)}<sup>${truncNum(e,10)}</sup> mod ${truncNum(n,20)} = <strong>${truncNum(c,20)}</strong><br>
+    <strong>Decrypt:</strong> m = c<sup>d</sup> mod n = ${truncNum(c,20)}<sup>${truncNum(d,20)}</sup> mod ${truncNum(n,20)} = <strong>${truncNum(mRecovered,20)}</strong>
   </div>`;
 
   html += `<details><summary style="cursor:pointer;font-weight:600;font-size:.9rem;margin:8px 0">Encryption square-and-multiply (${encSteps.steps.length} steps)</summary>${renderSqMulTable(encSteps.steps)}</details>`;
@@ -1111,12 +1178,54 @@ function tamperDemo() {
 }
 
 /* ═══════════════════════════════════════════════════════════
+   Save / Load Session (localStorage)
+   ═══════════════════════════════════════════════════════════ */
+function saveSession() {
+  if (!rsaKeys || !rsaKeys.d) { alert('Generate keys first (complete all 6 steps).'); return; }
+  const data = {};
+  ['p','q','n','phi','e','d'].forEach(k => { if (rsaKeys[k] != null) data[k] = rsaKeys[k].toString(); });
+  localStorage.setItem('rsaSession', JSON.stringify(data));
+  const btn = document.getElementById('btn-save');
+  const orig = btn.textContent;
+  btn.textContent = 'Saved!';
+  setTimeout(() => btn.textContent = orig, 1200);
+}
+
+function loadSession() {
+  const raw = localStorage.getItem('rsaSession');
+  if (!raw) { alert('No saved session found.'); return; }
+  const data = JSON.parse(raw);
+  const restored = {};
+  ['p','q','n','phi','e','d'].forEach(k => { if (data[k] != null) restored[k] = BigInt(data[k]); });
+
+  // Populate inputs and replay key generation steps
+  document.getElementById('inp-p').value = restored.p.toString();
+  document.getElementById('inp-q').value = restored.q.toString();
+  rsaKeys = { p: restored.p, q: restored.q };
+  activateStep(2); kgStep2();
+  activateStep(3); kgStep3();
+  activateStep(4); kgStep4();
+  // Restore e in case kgStep4 picked a different fallback
+  rsaKeys.e = restored.e;
+  activateStep(5); kgStep5();
+  activateStep(6); kgStep6();
+}
+
+/* ═══════════════════════════════════════════════════════════
    Scroll animations
    ═══════════════════════════════════════════════════════════ */
 const observer = new IntersectionObserver((entries) => {
   entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
 }, { threshold: 0.08 });
 document.querySelectorAll('.card').forEach(c => observer.observe(c));
+
+// Highlight Load button if a saved session exists
+if (localStorage.getItem('rsaSession')) {
+  const btn = document.getElementById('btn-load');
+  btn.style.borderColor = 'var(--green)';
+  btn.style.color = 'var(--green)';
+  btn.textContent = 'Load Session (saved)';
+}
 </script>
 </body>
 </html>
